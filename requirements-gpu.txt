@@ -1,0 +1,9 @@
+-r requirements.txt
+datasets==3.1.0
+evaluate==0.4.6
+peft==0.13.2
+pandas==3.1.1
+openpyxl==3.1.5
+wandb==0.18.7
+tqdm==4.70.1
+multiprocess==0.70.16

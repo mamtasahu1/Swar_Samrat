@@ -1,0 +1,39 @@
+# Python environments
+.venv/
+.mcd_venv/
+__pycache__/
+*.py[cod]
+
+# Model weights and checkpoints
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+models/
+outputs/
+
+# Datasets and audio
+data/
+*.wav
+*.mp3
+*.flac
+
+# Experiments and caches
+experiments/
+cache/
+pip_cache/
+temp/
+wandb/
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Logs and backups
+*.log
+*.bak*
+*.pre_*.bak
+
+# System files
+.DS_Store

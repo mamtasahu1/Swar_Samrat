@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swar Samrat | Text to Speech</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="header">
+            <div class="brand-mark">SS</div>
+            <div>
+                <h1>Swar Samrat</h1>
+                <p>Multilingual AI Text-to-Speech</p>
+            </div>
+        </header>
+
+        <section class="intro">
+            <span class="eyebrow">AI SPEECH GENERATION</span>
+            <h2>Turn your words into speech.</h2>
+            <p>Enter your text and let Swar Samrat generate natural-sounding speech.</p>
+        </section>
+
+        <section class="workspace">
+            <label for="textInput">Enter your text</label>
+            <textarea id="textInput" maxlength="1000"
+                placeholder="नमस्ते! आज तपाईंलाई कस्तो छ?"></textarea>
+
+            <div class="input-footer">
+                <span>Supported: Devanagari Nepali, English, Nepali-English mixed and Romanized Nepali</span>
+                <span id="charCount">0 / 1000</span>
+            </div>
+
+            <button id="generateBtn" type="button">
+                <span id="buttonText">Generate Speech</span>
+                <span id="spinner" class="spinner hidden"></span>
+            </button>
+
+            <p id="statusMessage" class="status" role="status"></p>
+
+            <section id="resultPanel" class="result hidden">
+                <h3>Generation Details</h3>
+                <div class="details">
+                    <div>
+                        <span class="detail-label">Detected category</span>
+                        <strong id="detectedCategory">—</strong>
+                    </div>
+                    <div>
+                        <span class="detail-label">Selected model</span>
+                        <strong id="selectedModel">—</strong>
+                    </div>
+                </div>
+
+                <div class="audio-section">
+                    <p>Generated speech</p>
+                    <audio id="audioPlayer" preload="auto"></audio>
+                    <button id="playBtn" class="play-button" type="button">
+                        <span id="playIcon">▶</span>
+                        <span id="playText">Play Audio</span>
+                    </button>
+                </div>
+            </section>
+        </section>
+
+        <footer>
+            Swar Samrat · Nepali Speech Synthesis
+        </footer>
+    </main>
+
+    <script>
+        const textInput = document.getElementById("textInput");
+        const charCount = document.getElementById("charCount");
+        const generateBtn = document.getElementById("generateBtn");
+        const buttonText = document.getElementById("buttonText");
+        const spinner = document.getElementById("spinner");
+        const statusMessage = document.getElementById("statusMessage");
+        const resultPanel = document.getElementById("resultPanel");
+        const detectedCategory = document.getElementById("detectedCategory");
+        const selectedModel = document.getElementById("selectedModel");
+        const audioPlayer = document.getElementById("audioPlayer");
+        const playBtn = document.getElementById("playBtn");
+        const playIcon = document.getElementById("playIcon");
+        const playText = document.getElementById("playText");
+
+        let audioUrl = null;
+
+        textInput.addEventListener("input", () => {
+            charCount.textContent = `${textInput.value.length} / 1000`;
+        });
+
+        function setPlaying(isPlaying) {
+            playIcon.textContent = isPlaying ? "Ⅱ" : "▶";
+            playText.textContent = isPlaying ? "Pause Audio" : "Play Audio";
+        }
+
+        audioPlayer.addEventListener("ended", () => setPlaying(false));
+        audioPlayer.addEventListener("pause", () => setPlaying(false));
+        audioPlayer.addEventListener("play", () => setPlaying(true));
+
+        playBtn.addEventListener("click", async () => {
+            if (!audioPlayer.src) return;
+
+            if (audioPlayer.paused) {
+                try {
+                    await audioPlayer.play();
+                } catch (error) {
+                    statusMessage.textContent = "Unable to play the generated audio.";
+                    statusMessage.className = "status error";
+                }
+            } else {
+                audioPlayer.pause();
+            }
+        });
+
+        generateBtn.addEventListener("click", async () => {
+            const text = textInput.value.trim();
+
+            if (!text) {
+                statusMessage.textContent = "Please enter some text first.";
+                statusMessage.className = "status error";
+                return;
+            }
+
+            generateBtn.disabled = true;
+            buttonText.textContent = "Generating speech...";
+            spinner.classList.remove("hidden");
+            statusMessage.textContent = "Processing your text. This may take a moment...";
+            statusMessage.className = "status";
+            resultPanel.classList.add("hidden");
+            audioPlayer.pause();
+            audioPlayer.removeAttribute("src");
+
+            if (audioUrl) {
+                URL.revokeObjectURL(audioUrl);
+                audioUrl = null;
+            }
+
+            try {
+                const response = await fetch("/generate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || "Speech generation failed.");
+                }
+
+                const audioBlob = await response.blob();
+                audioUrl = URL.createObjectURL(audioBlob);
+                audioPlayer.src = audioUrl;
+
+                detectedCategory.textContent =
+                    response.headers.get("X-Detected-Category") || "Unknown";
+                selectedModel.textContent =
+                    response.headers.get("X-Selected-Model") || "Unknown";
+
+                resultPanel.classList.remove("hidden");
+                statusMessage.textContent = "Speech generated successfully.";
+                statusMessage.className = "status success";
+                setPlaying(false);
+            } catch (error) {
+                statusMessage.textContent = error.message;
+                statusMessage.className = "status error";
+            } finally {
+                generateBtn.disabled = false;
+                buttonText.textContent = "Generate Speech";
+                spinner.classList.add("hidden");
+            }
+        });
+    </script>
+</body>
+</html>
